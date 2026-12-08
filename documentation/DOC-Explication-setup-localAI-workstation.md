@@ -127,11 +127,15 @@ L'ensemble des composants communique via des ports réseau isolés. Le tableau c
 * **Opt-in strict par défaut :** Exécuté sans drapeau (`bash setup-projects.sh`), **aucun projet n'est installé** (affiche l'aide/liste des modules et quitte proprement).
 * **Support multi-modules (`--module <nom>` répétable ou `--modules <a,b>`) :**
   - `--module tokenwatcher-topbar` : Clône `tokenwatcher-topbar`, installe Astra Monitor, déploie l'extension GNOME Shell TopBar et active `tokenwatcher.service`.
-  - `--module tokenwatcher-widget` : Clône `TokenWatcherWidget`, installe les typelibs WebKit-6.0 utilisateur si absentes, exécute `./scripts/install_local_widget.sh` (venv + services `systemd --user` + lanceur GNOME V4.1.0) et active `tokenwatcher-daemon.service`.
+  - `--module tokenwatcher-widget` (alias `widget`) : Délègue à `scripts/setup-autonomous-AIprojects.sh --module widget` (clonage/mise à jour `TokenWatcherWidget`, typelibs WebKit-6.0 utilisateur sans `sudo` sur Ubuntu GNOME, exécution `./scripts/install_local_widget.sh`, smoke-test headless GTK4/WebKit6, activation `tokenwatcher-daemon.service` V4.3.0 MULTI-ENGINE et audit passif des ports IA).
   - `--module flatfox` : Clône `zurich-rental-flatfox-agent`, configure Google Chrome SSO et prépare le conteneur Docker.
   - `--module pirates-bay` : Clône `PiratesBayLocalAI` et prépare le bac à sable Docker (`pirates-bay-sandbox`).
   - `--module dj-mix` : Clône `DJ-Mix-Local-AI-Project` et configure le FastMCP Server.
   - `--all-modules` / `--all` : Installe l'ensemble des modules applicatifs.
+
+### 4.5b `scripts/setup-autonomous-AIprojects.sh` (Installateur Autonome sur Poste IA Existant)
+* **Zéro impact sur la stack existante :** Conçu pour les stations disposant déjà de Lemonade, vLLM, Ollama, Open WebUI, Hermes et OpenCode (0 action sur Docker, Snap, UFW, `.env` ou `git config --global`, refuse l'exécution directe en `root`).
+* **Registre modulaire extensible (`--module <nom>` / `--modules <a,b>`) :** Supporte `--module widget` (alias `tokenwatcher-widget`, `cockpit`), `--list-modules`, `--dry-run`, `--dir <path>`, `--projects-dir <dir>`, `--no-apt`, `--autostart-gui`, `--launch`, `--preprod`, ainsi que l'exécution distante en une ligne (`curl ... | bash -s -- --module widget`).
 
 ### 4.6 `localAI-check-status.sh` (Diagnostic & Bilan de Santé Adaptatif)
 * **Bilan Visuel Couleur (🟢 OK / 🔴 KO) :**
@@ -140,6 +144,7 @@ L'ensemble des composants communique via des ports réseau isolés. Le tableau c
   - Proxy OpenCode (Port 13306).
   - Open WebUI (Port 8082 / 8080).
   - Hermes Agent Daemon (Port 13305) & Profil Actif (`amd-tk`).
+  - TokenWatcher Cockpit Daemon (`tokenwatcher-daemon.service` & IPC `/tmp/tokenwatcher_widget_state.json`).
   - Moteur Docker & Conteneurs Actifs.
 
 ---
@@ -163,7 +168,9 @@ L'ensemble des composants communique via des ports réseau isolés. Le tableau c
 | **`--usb-import <chemin_USB>`** | Import | Aucun (Download en ligne) | Active l'importation hors-ligne des modèles LLM depuis la clé USB. |
 | **`--docker-subnet <cidr>`** | Réseau | **`172.28.0.0/16`** | Variabilise la plage de réseau conteneurisée sous-jacente pour Docker. |
 | **`--proxy-port <port>`** | Port | **`13306`** | Définit le port d'écoute du proxy Python `lemonade-opencode-proxy.py` pour OpenCode CLI. |
-| **`--webui-port <port>`** | Port | **`8082`** | Définit le port d'écoute du conteneur/service Open WebUI. |
+| **`--webui-local`** | Réseau | **`true`** | Attache Open WebUI sur `127.0.0.1` en mode non-interactif (0 prompt). |
+| **`--webui-lan <cidr>`** | Réseau | Optionnel | Expose Open WebUI sur `0.0.0.0` et autorise le sous-réseau `<cidr>` via UFW (`--force`). |
+| **`--webui-port <port>`** | Port | **`8080` / `8082`** | Définit le port d'écoute du service/conteneur Open WebUI. |
 
 ### 5.2 Matrice des Options du Script `Deploy-Hermes-Perso-data.sh`
 
@@ -180,12 +187,25 @@ L'ensemble des composants communique via des ports réseau isolés. Le tableau c
 | *(aucune option)* | Défaut | **Aucun projet** | N'installe aucun dépôt ni service ; affiche les modules disponibles et quitte. |
 | **`-h`** / **`--help`** | Aide | - | Affiche l'aide CLI détaillée avec la liste des modules disponibles. |
 | **`--module tokenwatcher-topbar`** | Module | Optionnel | Clône `tokenwatcher-topbar`, installe Astra Monitor, déploie l'extension GNOME Shell TopBar et active `tokenwatcher.service`. |
-| **`--module tokenwatcher-widget`** | Module | Optionnel | Clône `TokenWatcherWidget`, installe les typelibs WebKit-6.0, exécute `scripts/install_local_widget.sh` et active `tokenwatcher-daemon.service` (Cockpit V4.1.0, prod par défaut / `--preprod` optionnel). |
+| **`--module tokenwatcher-widget`** | Module | Optionnel | Clône `TokenWatcherWidget`, installe les typelibs WebKit-6.0, exécute `scripts/install_local_widget.sh` et active `tokenwatcher-daemon.service` (Cockpit V4.3.0 MULTI-ENGINE, `config/tokenwatcher.yaml`, prod par défaut / `--preprod` optionnel). |
 | **`--module flatfox`** | Module | Optionnel | Clône `zurich-rental-flatfox-agent`, configure Google Chrome SSO et prépare le conteneur Docker. |
 | **`--module pirates-bay`** | Module | Optionnel | Clône `PiratesBayLocalAI` et prépare le bac à sable Docker (`pirates-bay-sandbox`). |
 | **`--module dj-mix`** | Module | Optionnel | Clône `DJ-Mix-Local-AI-Project` et configure le FastMCP Server. |
 | **`--modules <a,b>`** | Multi | Optionnel | Installe une liste de modules séparés par des virgules (ou passer `--module` plusieurs fois). |
 | **`--all-modules`** / **`--all`** | Restauration | `false` | Restaure l'ensemble des modules applicatifs. |
+
+### 5.3b Matrice des Options du Script `scripts/setup-autonomous-AIprojects.sh`
+
+| Option CLI | Type | Valeur par Défaut | Description & Action |
+| :--- | :--- | :--- | :--- |
+| *(aucune option)* | Défaut | **Aucun module** | Opt-in strict : affiche les modules enregistrés et quitte avec `0` modification. |
+| **`--list-modules`** | Info | - | Liste les modules enregistrés et leurs alias. |
+| **`--module widget`** | Module | Optionnel | Installe ou met à jour TokenWatcher Cockpit V4.3.0 MULTI-ENGINE (alias : `tokenwatcher-widget`, `cockpit`). |
+| **`--projects-dir <dir>`** | Chemin | `~/Projects` | Répertoire parent de clonage des modules. |
+| **`--dir <path>`** | Chemin | `<projects-dir>/TokenWatcherWidget` | Répertoire cible explicite (mode mono-module). |
+| **`--dry-run`** | Audit | `false` | Vérifie paquets APT, typelibs WebKit-6.0, bus `systemd --user` et ports IA locaux sans aucune modification. |
+| **`--no-apt`** / **`--no-pull`** | Garde-fou | `false` | Désactive tout appel `sudo apt-get` (fallback typelibs user-space) ou désactive le `git pull`. |
+| **`--autostart-gui`** / **`--launch`** | GUI | `false` | Active `tokenwatcher-widget.service` au login GNOME et/ou lance le Cockpit immédiatement (`--preprod` optionnel). |
 
 ### 5.4 Matrice des Options du Script `download-models.sh`
 
@@ -238,7 +258,7 @@ Le déploiement de Docker repose sur un moteur conteneurisé moderne, isolé et 
 | **Cas 2 : Socle Minimal Core (Sans Docker ni Projets)** | `sudo ./setup-from-scratch.sh --lemonade` | Installe Docker Engine mais **ne lance aucun conteneur**. Lemonade et Hermes seuls. |
 | **Cas 3 : Déploiement DUAL-ENGINE de Démo (Lemonade + vLLM + Docker)** | `sudo ./setup-from-scratch.sh --both-engines --setup-projects --webui-port 8082` | Lemonade (`13305`) ET vLLM (`8000`) actifs. Open WebUI connecté au moteur principal. Conteneurs applicatifs lancés. |
 | **Cas 4 : Module TopBar GNOME (`tokenwatcher-topbar`)** | `./setup-projects.sh --module tokenwatcher-topbar` | Ne lance aucun conteneur Docker applicatif. Installe l'extension GNOME Shell TopBar + daemon systemd `tokenwatcher.service`. |
-| **Cas 5 : Module Cockpit Widget (`tokenwatcher-widget`)** | `./setup-projects.sh --module tokenwatcher-widget` | Ne lance aucun conteneur Docker applicatif. Installe TokenWatcher Cockpit V4.1.0 (GTK4/WebKit6, `tokenwatcher-daemon.service`, mode prod par défaut / `--preprod` en test). |
+| **Cas 5 : Module Cockpit Widget (`widget` / `tokenwatcher-widget`)** | `bash scripts/setup-autonomous-AIprojects.sh --module widget` *(ou `./setup-projects.sh --module widget`)* | Ne touche ni à Docker ni aux moteurs LLM existants. Installe/met à jour TokenWatcher Cockpit V4.3.0 MULTI-ENGINE (GTK4/WebKit6, `config/tokenwatcher.yaml`, `tokenwatcher-daemon.service`, `--dry-run` disponible). |
 
 ---
 
@@ -270,9 +290,13 @@ sudo ./setup-from-scratch.sh \
   --setup-projects
 ```
 
-### 🚀 D. Installation à la Carte des Modules TokenWatcher (TopBar & Widget V4.1.0) :
+### 🚀 D. Installation à la Carte des Modules TokenWatcher (TopBar & Widget V4.3.0 MULTI-ENGINE) :
 ```bash
-# Un seul module ou plusieurs modules nommés (aucun projet installé sans drapeau)
+# Installation autonome sur un poste IA déjà en place (Lemonade / vLLM / Hermes déjà actifs) :
+bash scripts/setup-autonomous-AIprojects.sh --module widget --dry-run
+bash scripts/setup-autonomous-AIprojects.sh --module widget
+
+# Ou via le gestionnaire multi-modules setup-projects.sh :
 ./setup-projects.sh --module tokenwatcher-widget --module tokenwatcher-topbar
 # Ou via setup-from-scratch sans lancer Docker applicatif :
 sudo ./setup-from-scratch.sh --lemonade --module tokenwatcher-widget
@@ -300,6 +324,8 @@ local-ai-workstation-setup/
 ├── setup.sh                            <- Script système Root (Docker Engine, Node.js 22 LTS, Snap/Venv, Open WebUI)
 ├── setup-user.sh                       <- Setup utilisateur (Profil Hermes & OpenCode CLI Proxy)
 ├── setup-projects.sh                   <- Gestionnaire de modules à la carte (--module tokenwatcher-topbar, etc.)
+├── scripts/
+│   └── setup-autonomous-AIprojects.sh  <- Installateur autonome multi-widgets sur poste IA existant (--module widget)
 ├── setup-docker-projects.sh            <- Déploiement et orchestration des conteneurs Docker applicatifs
 ├── download-models.sh                  <- Pré-chargement des modèles LLM avec vérification préalable intelligente
 ├── backup-models.sh                    <- Export/Import hors-ligne des modèles IA via clé USB

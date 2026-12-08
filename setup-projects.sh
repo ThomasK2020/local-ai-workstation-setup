@@ -4,6 +4,7 @@
 # ==============================================================================
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECTS_DIR="${HOME}/Projects"
 SELECTED_MODULES=()
 RESTORE_ALL=false
@@ -20,7 +21,7 @@ show_help() {
     echo "  -h, --help               Show this help message"
     echo "  --module <name>          Install specific module (repeatable or comma-separated):"
     echo "                           - tokenwatcher-topbar (GNOME TopBar Extension + daemon)"
-    echo "                           - tokenwatcher-widget (Standalone Cockpit GTK4/WebKit6 V4.1.0)"
+    echo "                           - tokenwatcher-widget (Standalone Cockpit GTK4/WebKit6 V4.3.0 MULTI-ENGINE, alias: widget)"
     echo "                           - flatfox             (Zurich Flatfox Rental Search Agent)"
     echo "                           - pirates-bay         (Pirates Bay Local AI Coding Sandbox)"
     echo "                           - dj-mix              (DJ Mix Studio AI & Kokoro TTS)"
@@ -93,17 +94,6 @@ else
     echo "ℹ️ GitHub CLI is not authenticated. Public repositories will be cloned via HTTPS."
 fi
 
-# Configure Git global user identity if missing
-if [ -z "$(git config --global user.name || true)" ]; then
-    git config --global user.name "Thomas Krotkine"
-    echo "👤 Git global user.name set to 'Thomas Krotkine'"
-fi
-
-if [ -z "$(git config --global user.email || true)" ]; then
-    git config --global user.email "thomas.krotkine@gmail.com"
-    echo "📧 Git global user.email set to 'thomas.krotkine@gmail.com'"
-fi
-
 cd "${PROJECTS_DIR}"
 
 clone_repo() {
@@ -135,35 +125,13 @@ install_tokenwatcher_topbar() {
 }
 
 install_tokenwatcher_widget() {
-    echo "📦 [Module] Installing TokenWatcher Widget Cockpit V4.1.0..."
-    clone_repo "https://github.com/ThomasK2020/TokenWatcherWidget.git" "TokenWatcherWidget"
-    if [ -d "TokenWatcherWidget" ]; then
-        local widget_target="TokenWatcherWidget"
-        [ -d "TokenWatcherWidget/Widget" ] && widget_target="TokenWatcherWidget/Widget"
-        if [ ! -f "/usr/lib/x86_64-linux-gnu/girepository-1.0/WebKit-6.0.typelib" ] && [ ! -f "${HOME}/.local/lib/girepository-1.0/WebKit-6.0.typelib" ]; then
-            mkdir -p /tmp/gir_dl "${HOME}/.local/lib/girepository-1.0"
-            (
-                cd /tmp/gir_dl
-                apt-get download gir1.2-webkit-6.0 gir1.2-javascriptcoregtk-6.0 2>/dev/null || true
-                for deb in *.deb; do
-                    [ -f "$deb" ] && dpkg-deb -x "$deb" /tmp/gir_dl/extracted
-                done
-                cp -f /tmp/gir_dl/extracted/usr/lib/x86_64-linux-gnu/girepository-1.0/*.typelib "${HOME}/.local/lib/girepository-1.0/" 2>/dev/null || true
-            )
-            rm -rf /tmp/gir_dl
-        fi
-        if [ -f "${widget_target}/scripts/install_local_widget.sh" ]; then
-            (
-                cd "${widget_target}"
-                chmod +x scripts/*.sh 2>/dev/null || true
-                bash ./scripts/install_local_widget.sh
-            )
-            systemctl --user enable --now tokenwatcher-daemon.service 2>/dev/null || true
-        else
-            /usr/bin/python3 -m venv --system-site-packages "${widget_target}/.venv" 2>/dev/null || true
-        fi
+    echo "📦 [Module] Delegating TokenWatcher Widget Cockpit V4.3.0 MULTI-ENGINE to setup-autonomous-AIprojects.sh..."
+    local autonomous_script="${SCRIPT_DIR}/scripts/setup-autonomous-AIprojects.sh"
+    if [ ! -f "${autonomous_script}" ]; then
+        echo "❌ Missing autonomous installer at ${autonomous_script}" >&2
+        return 1
     fi
-    echo "✅ TokenWatcher Widget Cockpit installed in ${PROJECTS_DIR}/TokenWatcherWidget!"
+    bash "${autonomous_script}" --module widget --projects-dir "${PROJECTS_DIR}"
 }
 
 install_flatfox() {
