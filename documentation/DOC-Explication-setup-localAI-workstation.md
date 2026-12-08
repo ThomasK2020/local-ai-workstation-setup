@@ -127,13 +127,13 @@ L'ensemble des composants communique via des ports réseau isolés. Le tableau c
 * **Opt-in strict par défaut :** Exécuté sans drapeau (`bash setup-projects.sh`), **aucun projet n'est installé** (affiche l'aide/liste des modules et quitte proprement).
 * **Support multi-modules (`--module <nom>` répétable ou `--modules <a,b>`) :**
   - `--module tokenwatcher-topbar` : Clône `tokenwatcher-topbar`, installe Astra Monitor, déploie l'extension GNOME Shell TopBar et active `tokenwatcher.service`.
-  - `--module tokenwatcher-widget` (alias `widget`) : Délègue à `scripts/setup-autonomous-AIprojects.sh --module widget` (clonage/mise à jour `TokenWatcherWidget`, typelibs WebKit-6.0 utilisateur sans `sudo` sur Ubuntu GNOME, exécution `./scripts/install_local_widget.sh`, smoke-test headless GTK4/WebKit6, activation `tokenwatcher-daemon.service` V4.3.0 MULTI-ENGINE et audit passif des ports IA).
+  - `--module tokenwatcher-widget` (alias `widget`) : Délègue à `scripts/setup-Standalone-AIprojects.sh --module widget` (clonage/mise à jour `TokenWatcherWidget`, typelibs WebKit-6.0 utilisateur sans `sudo` sur Ubuntu GNOME, exécution `./scripts/install_local_widget.sh`, smoke-test headless GTK4/WebKit6, activation `tokenwatcher-daemon.service` V4.3.0 MULTI-ENGINE et audit passif des ports IA).
   - `--module flatfox` : Clône `zurich-rental-flatfox-agent`, configure Google Chrome SSO et prépare le conteneur Docker.
   - `--module pirates-bay` : Clône `PiratesBayLocalAI` et prépare le bac à sable Docker (`pirates-bay-sandbox`).
   - `--module dj-mix` : Clône `DJ-Mix-Local-AI-Project` et configure le FastMCP Server.
   - `--all-modules` / `--all` : Installe l'ensemble des modules applicatifs.
 
-### 4.5b `scripts/setup-autonomous-AIprojects.sh` (Installateur Autonome sur Poste IA Existant)
+### 4.5b `scripts/setup-Standalone-AIprojects.sh` (Installateur Autonome sur Poste IA Existant)
 * **Zéro impact sur la stack existante :** Conçu pour les stations disposant déjà de Lemonade, vLLM, Ollama, Open WebUI, Hermes et OpenCode (0 action sur Docker, Snap, UFW, `.env` ou `git config --global`, refuse l'exécution directe en `root`).
 * **Registre modulaire extensible (`--module <nom>` / `--modules <a,b>`) :** Supporte `--module widget` (alias `tokenwatcher-widget`, `cockpit`), `--list-modules`, `--dry-run`, `--dir <path>`, `--projects-dir <dir>`, `--no-apt`, `--autostart-gui`, `--launch`, `--preprod`, ainsi que l'exécution distante en une ligne (`curl ... | bash -s -- --module widget`).
 
@@ -194,7 +194,7 @@ L'ensemble des composants communique via des ports réseau isolés. Le tableau c
 | **`--modules <a,b>`** | Multi | Optionnel | Installe une liste de modules séparés par des virgules (ou passer `--module` plusieurs fois). |
 | **`--all-modules`** / **`--all`** | Restauration | `false` | Restaure l'ensemble des modules applicatifs. |
 
-### 5.3b Matrice des Options du Script `scripts/setup-autonomous-AIprojects.sh`
+### 5.3b Matrice des Options du Script `scripts/setup-Standalone-AIprojects.sh`
 
 | Option CLI | Type | Valeur par Défaut | Description & Action |
 | :--- | :--- | :--- | :--- |
@@ -258,7 +258,7 @@ Le déploiement de Docker repose sur un moteur conteneurisé moderne, isolé et 
 | **Cas 2 : Socle Minimal Core (Sans Docker ni Projets)** | `sudo ./setup-from-scratch.sh --lemonade` | Installe Docker Engine mais **ne lance aucun conteneur**. Lemonade et Hermes seuls. |
 | **Cas 3 : Déploiement DUAL-ENGINE de Démo (Lemonade + vLLM + Docker)** | `sudo ./setup-from-scratch.sh --both-engines --setup-projects --webui-port 8082` | Lemonade (`13305`) ET vLLM (`8000`) actifs. Open WebUI connecté au moteur principal. Conteneurs applicatifs lancés. |
 | **Cas 4 : Module TopBar GNOME (`tokenwatcher-topbar`)** | `./setup-projects.sh --module tokenwatcher-topbar` | Ne lance aucun conteneur Docker applicatif. Installe l'extension GNOME Shell TopBar + daemon systemd `tokenwatcher.service`. |
-| **Cas 5 : Module Cockpit Widget (`widget` / `tokenwatcher-widget`)** | `bash scripts/setup-autonomous-AIprojects.sh --module widget` *(ou `./setup-projects.sh --module widget`)* | Ne touche ni à Docker ni aux moteurs LLM existants. Installe/met à jour TokenWatcher Cockpit V4.3.0 MULTI-ENGINE (GTK4/WebKit6, `config/tokenwatcher.yaml`, `tokenwatcher-daemon.service`, `--dry-run` disponible). |
+| **Cas 5 : Module Cockpit Widget (`widget` / `tokenwatcher-widget`)** | `bash scripts/setup-Standalone-AIprojects.sh --module widget` *(ou `./setup-projects.sh --module widget`)* | Ne touche ni à Docker ni aux moteurs LLM existants. Installe/met à jour TokenWatcher Cockpit V4.3.0 MULTI-ENGINE (GTK4/WebKit6, `config/tokenwatcher.yaml`, `tokenwatcher-daemon.service`, `--dry-run` disponible). |
 
 ---
 
@@ -293,8 +293,8 @@ sudo ./setup-from-scratch.sh \
 ### 🚀 D. Installation à la Carte des Modules TokenWatcher (TopBar & Widget V4.3.0 MULTI-ENGINE) :
 ```bash
 # Installation autonome sur un poste IA déjà en place (Lemonade / vLLM / Hermes déjà actifs) :
-bash scripts/setup-autonomous-AIprojects.sh --module widget --dry-run
-bash scripts/setup-autonomous-AIprojects.sh --module widget
+bash scripts/setup-Standalone-AIprojects.sh --module widget --dry-run
+bash scripts/setup-Standalone-AIprojects.sh --module widget
 
 # Ou via le gestionnaire multi-modules setup-projects.sh :
 ./setup-projects.sh --module tokenwatcher-widget --module tokenwatcher-topbar
@@ -325,7 +325,7 @@ local-ai-workstation-setup/
 ├── setup-user.sh                       <- Setup utilisateur (Profil Hermes & OpenCode CLI Proxy)
 ├── setup-projects.sh                   <- Gestionnaire de modules à la carte (--module tokenwatcher-topbar, etc.)
 ├── scripts/
-│   └── setup-autonomous-AIprojects.sh  <- Installateur autonome multi-widgets sur poste IA existant (--module widget)
+│   └── setup-Standalone-AIprojects.sh  <- Installateur autonome multi-widgets sur poste IA existant (--module widget)
 ├── setup-docker-projects.sh            <- Déploiement et orchestration des conteneurs Docker applicatifs
 ├── download-models.sh                  <- Pré-chargement des modèles LLM avec vérification préalable intelligente
 ├── backup-models.sh                    <- Export/Import hors-ligne des modèles IA via clé USB

@@ -125,8 +125,8 @@ install_tokenwatcher_topbar() {
 }
 
 install_tokenwatcher_widget() {
-    echo "📦 [Module] Delegating TokenWatcher Widget Cockpit V4.3.0 MULTI-ENGINE to setup-autonomous-AIprojects.sh..."
-    local autonomous_script="${SCRIPT_DIR}/scripts/setup-autonomous-AIprojects.sh"
+    echo "📦 [Module] Delegating TokenWatcher Widget Cockpit V4.3.0 MULTI-ENGINE to setup-Standalone-AIprojects.sh..."
+    local autonomous_script="${SCRIPT_DIR}/scripts/setup-Standalone-AIprojects.sh"
     if [ ! -f "${autonomous_script}" ]; then
         echo "❌ Missing autonomous installer at ${autonomous_script}" >&2
         return 1

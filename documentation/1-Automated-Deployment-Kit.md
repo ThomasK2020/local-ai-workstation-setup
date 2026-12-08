@@ -84,7 +84,7 @@ local-ai-workstation-setup/
 ├── setup-user.sh                       <- Setup utilisateur (Clé Gemini optionnelle pour Hermes, OpenCode)
 ├── setup-projects.sh                   <- Authentification gh CLI, clonage Flatfox & Pirates Bay, venv Python
 ├── scripts/
-│   └── setup-autonomous-AIprojects.sh  <- Installateur autonome multi-widgets sur environnement IA existant (--module widget)
+│   └── setup-Standalone-AIprojects.sh  <- Installateur autonome multi-widgets sur environnement IA existant (--module widget)
 ├── download-models.sh                  <- Script de pré-chargement des 5 modèles IA via API Lemonade
 ├── backup-models.sh                    <- Script de sauvegarde local, détection d'espace USB & export/import
 └── configs/
@@ -690,7 +690,7 @@ Chaque projet conteneurisé (`zurich-rental-flatfox-agent`, `astra-monitor-plugi
 Pour éviter le codage en dur de chemins absolus spécifiques à une seule machine (comme `/home/HP-AMD-LocalAI/`), tous les scripts de déploiement utilisent la variable dynamique Bash `${HOME}`.
 * **Aucun projet installé par défaut :** Exécuté sans argument (`bash setup-projects.sh`), le script n'installe aucun dépôt et affiche la liste des modules disponibles.
 * **Sélection explicite :** Utiliser `--module <nom>` (répétable), `--modules <a,b>` ou `--all` (`tokenwatcher-topbar`, `tokenwatcher-widget` / alias `widget`, `flatfox`, `pirates-bay`, `dj-mix`).
-* **Module `widget` / `tokenwatcher-widget` (V4.3.0 MULTI-ENGINE) & Installateur Autonome (`scripts/setup-autonomous-AIprojects.sh`) :** `setup-projects.sh` délègue ce module à `scripts/setup-autonomous-AIprojects.sh --module widget`. Ce script est également exécutable seul (localement ou via `curl ... | bash -s -- --module widget`) sur un poste disposant déjà de son infrastructure LLM : il vérifie les dépendances APT / typelibs WebKit-6.0 en espace utilisateur (0 `sudo` requis sur Ubuntu GNOME standard), clône ou met à jour `TokenWatcherWidget` sans écraser `config/tokenwatcher.yaml`, exécute `./scripts/install_local_widget.sh`, lance un smoke-test headless (`PyYAML` + `Gtk 4.0` + `WebKit 6.0`), active `tokenwatcher-daemon.service`, vérifie `/tmp/tokenwatcher_widget_state.json` et sonde passivement les ports IA actifs (`--dry-run` disponible).
+* **Module `widget` / `tokenwatcher-widget` (V4.3.0 MULTI-ENGINE) & Installateur Autonome (`scripts/setup-Standalone-AIprojects.sh`) :** `setup-projects.sh` délègue ce module à `scripts/setup-Standalone-AIprojects.sh --module widget`. Ce script est également exécutable seul (localement ou via `curl ... | bash -s -- --module widget`) sur un poste disposant déjà de son infrastructure LLM : il vérifie les dépendances APT / typelibs WebKit-6.0 en espace utilisateur (0 `sudo` requis sur Ubuntu GNOME standard), clône ou met à jour `TokenWatcherWidget` sans écraser `config/tokenwatcher.yaml`, exécute `./scripts/install_local_widget.sh`, lance un smoke-test headless (`PyYAML` + `Gtk 4.0` + `WebKit 6.0`), active `tokenwatcher-daemon.service`, vérifie `/tmp/tokenwatcher_widget_state.json` et sonde passivement les ports IA actifs (`--dry-run` disponible).
 
 ```bash
 #!/usr/bin/env bash

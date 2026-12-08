@@ -51,7 +51,7 @@ last_updated: 2026-09-23 08:55:00 CEST
 | **`setup.sh`** | **Infrastructure Système Root :** Moteur Docker officiel, Google Chrome Stable (SSO Flatfox), Node.js 22 LTS, Snap Lemonade/vLLM, comptes & pare-feu UFW. | `sudo ./setup.sh` |
 | **`setup-user.sh`** | **Session Utilisateur Démo :** Profil `LocalAIDemoUser`, OpenCode CLI, `.env` neutre, fix du PATH. | `bash setup-user.sh` |
 | **`setup-projects.sh`** | **Clonage Projets Git (Opt-in) :** `gh auth setup-git`, sélection `--module <nom>` (`widget`, `flatfox`, etc.). | `bash setup-projects.sh --module <nom>` |
-| **`scripts/setup-autonomous-AIprojects.sh`** | **Installateur Autonome Widgets IA :** Déploie `--module widget` (V4.3.0 MULTI-ENGINE) sur un poste IA existant sans toucher à Docker/Lemonade/vLLM. | `bash scripts/setup-autonomous-AIprojects.sh --module widget` |
+| **`scripts/setup-Standalone-AIprojects.sh`** | **Installateur Autonome Widgets IA :** Déploie `--module widget` (V4.3.0 MULTI-ENGINE) sur un poste IA existant sans toucher à Docker/Lemonade/vLLM. | `bash scripts/setup-Standalone-AIprojects.sh --module widget` |
 | **`setup-docker-projects.sh`** | **Lancement Conteneurs Docker :** Services `flatfox`, `astra-monitor`, `pirates-bay`. | `bash setup-docker-projects.sh` |
 | **`backup-models.sh`** | **Import/Export Modèles LLM USB :** Sauvegarde et réimportation hors-ligne (Pack 32 Go vs 58 Go). | `./backup-models.sh` |
 | **`setup-from-scratch.sh`** | **Chef d'Orchestre All-In-One :** Exécute la séquence complète (`setup.sh` → `backup-models.sh` → `setup-user.sh` → `setup-projects.sh` → `setup-docker-projects.sh`). | `sudo ./setup-from-scratch.sh` |
@@ -212,7 +212,7 @@ bash ~/TK-Hermes-data/setup-hermes-perso.sh
 # Par défaut sans drapeau, aucun projet n'est installé (opt-in explicite)
 bash setup-projects.sh --module tokenwatcher-widget --module tokenwatcher-topbar
 # Ou sur un poste IA déjà existant (installation autonome uniquement du Cockpit Widget) :
-bash scripts/setup-autonomous-AIprojects.sh --module widget
+bash scripts/setup-Standalone-AIprojects.sh --module widget
 # Ou tout installer :
 bash setup-projects.sh --all
 ```

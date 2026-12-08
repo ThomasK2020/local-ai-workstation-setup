@@ -61,11 +61,11 @@ normalize_module_name() {
 show_help() {
     cat <<'EOF'
 ======================================================================
-SETUP-AUTONOMOUS-AIPROJECTS.SH — Standalone AI Modules & Widgets Setup
+SETUP-STANDALONE-AIPROJECTS.SH — Standalone AI Modules & Widgets Setup
 ======================================================================
 Usage:
-  bash scripts/setup-autonomous-AIprojects.sh --module <name> [options]
-  curl -fsSL https://raw.githubusercontent.com/ThomasK2020/local-ai-workstation-setup/main/scripts/setup-autonomous-AIprojects.sh | bash -s -- --module widget
+  bash scripts/setup-Standalone-AIprojects.sh --module <name> [options]
+  curl -fsSL https://raw.githubusercontent.com/ThomasK2020/local-ai-workstation-setup/main/scripts/setup-Standalone-AIprojects.sh | bash -s -- --module widget
 
 Default (no --module option): installs NOTHING (strict opt-in).
 
@@ -183,7 +183,7 @@ if [ ${#SELECTED_MODULES[@]} -eq 0 ]; then
     log_info "No module specified. Strict opt-in mode: 0 changes performed."
     list_registered_modules
     echo ""
-    log_info "Example: bash scripts/setup-autonomous-AIprojects.sh --module widget"
+    log_info "Example: bash scripts/setup-Standalone-AIprojects.sh --module widget"
     exit 0
 fi
 
