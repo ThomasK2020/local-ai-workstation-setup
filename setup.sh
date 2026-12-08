@@ -10,19 +10,33 @@
 # ==============================================================================
 set -euo pipefail
 
+# Allow --help without root privileges
+for _arg in "$@"; do
+    case "$_arg" in
+        -h|--help)
+            SKIP_ROOT_CHECK=true
+            ;;
+    esac
+done
+
 # Ensure script is executed as root/sudo
-if [ "$EUID" -ne 0 ]; then
+if [ "${SKIP_ROOT_CHECK:-false}" != true ] && [ "$EUID" -ne 0 ]; then
     echo "❌ Error: setup.sh requires root privileges to install system packages and Docker."
     echo "👉 Please re-run with sudo: sudo ./setup.sh $@"
     exit 1
 fi
 
 INSTALL_HERMES=false
+SKIP_MODELS=false
+NON_INTERACTIVE=false
 DOCKER_SUBNET_POOL="172.28.0.0/16"
 REPO_URL="https://github.com/ThomasK2020/local-ai-workstation-setup.git"
 SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 ENGINE_CHOICE=""
+NET_CHOICE=""
+ALLOWED_SUBNET=""
+WEBUI_PORT=""
 
 show_help() {
     echo "======================================================================"
@@ -36,6 +50,11 @@ show_help() {
     echo "  --vllm, --engine-vllm          Install vLLM Engine (Multi-GPU Server)"
     echo "  --both-engines, --dual-engine  Install BOTH Lemonade (13305) AND vLLM (8000) engines"
     echo "  --docker-subnet <CIDR>         Set custom Docker address pool CIDR (default: 172.28.0.0/16)"
+    echo "  --webui-local                  Bind Open WebUI strictly to 127.0.0.1 (no prompt)"
+    echo "  --webui-lan <CIDR>             Expose Open WebUI on 0.0.0.0 and allow CIDR via UFW"
+    echo "  --webui-port <port>            Custom Open WebUI host port (default: 8080 venv / 8082 Docker)"
+    echo "  --skip-models                  Skip LLM model downloads in Step 7/8 (delegated to orchestrator)"
+    echo "  -y, --yes, --non-interactive   Run non-interactively using safe defaults (Lemonade + 127.0.0.1)"
     echo "  --with-hermes, --hermes-setup  Install Hermes Agent non-interactively"
     echo ""
     exit 0
@@ -60,8 +79,35 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         --docker-subnet)
+            [ $# -lt 2 ] && { echo "❌ Error: Missing CIDR value for $1" >&2; exit 1; }
             DOCKER_SUBNET_POOL="$2"
             shift 2
+            ;;
+        --webui-local)
+            NET_CHOICE="1"
+            shift
+            ;;
+        --webui-lan|--webui-subnet)
+            NET_CHOICE="2"
+            if [ $# -ge 2 ] && [[ ! "$2" =~ ^- ]]; then
+                ALLOWED_SUBNET="$2"
+                shift 2
+            else
+                shift
+            fi
+            ;;
+        --webui-port)
+            [ $# -lt 2 ] && { echo "❌ Error: Missing port value for $1" >&2; exit 1; }
+            WEBUI_PORT="$2"
+            shift 2
+            ;;
+        --skip-models|--no-download-models)
+            SKIP_MODELS=true
+            shift
+            ;;
+        -y|--yes|--non-interactive)
+            NON_INTERACTIVE=true
+            shift
             ;;
         --with-hermes|-hermes-setup|--hermes-setup)
             INSTALL_HERMES=true
@@ -218,10 +264,15 @@ echo "======================================================================"
 echo "🎯 [Step 5/8] Inference Engine Selection (Lemonade vs vLLM vs Dual-Engine)"
 echo "======================================================================"
 if [ -z "${ENGINE_CHOICE:-}" ]; then
-    echo "1) Lemonade (HP Z2 Mini Workstations - AMD Strix Halo / Vulkan)"
-    echo "2) vLLM (HP Z6 Server - Multi-GPU / High-Throughput Multi-User)"
-    echo "3) Dual-Engine (Lemonade on port 13305 AND vLLM on port 8000)"
-    read -rp "Select inference engine [1, 2, or 3]: " ENGINE_CHOICE
+    if [ "${NON_INTERACTIVE}" = true ]; then
+        ENGINE_CHOICE="1"
+        echo "ℹ️ Non-interactive mode: defaulting to Lemonade engine (ENGINE_CHOICE=1)"
+    else
+        echo "1) Lemonade (HP Z2 Mini Workstations - AMD Strix Halo / Vulkan)"
+        echo "2) vLLM (HP Z6 Server - Multi-GPU / High-Throughput Multi-User)"
+        echo "3) Dual-Engine (Lemonade on port 13305 AND vLLM on port 8000)"
+        read -rp "Select inference engine [1, 2, or 3]: " ENGINE_CHOICE
+    fi
 else
     echo "ℹ️ Engine choice pre-selected via CLI flag: ENGINE_CHOICE=${ENGINE_CHOICE}"
 fi
@@ -292,18 +343,34 @@ fi
 echo "======================================================================"
 echo "🌐 [Step 6/8] Open WebUI Configuration & Network Exposure"
 echo "======================================================================"
-echo "1) Local access only (127.0.0.1)"
-echo "2) Secure Local Area Network access (192.168.x.x / 0.0.0.0)"
-read -rp "Select Open WebUI network mode [1 or 2]: " NET_CHOICE
+if [ -z "${NET_CHOICE:-}" ]; then
+    if [ "${NON_INTERACTIVE}" = true ]; then
+        NET_CHOICE="1"
+        echo "ℹ️ Non-interactive mode: defaulting Open WebUI to local access only (127.0.0.1)"
+    else
+        echo "1) Local access only (127.0.0.1)"
+        echo "2) Secure Local Area Network access (192.168.x.x / 0.0.0.0)"
+        read -rp "Select Open WebUI network mode [1 or 2]: " NET_CHOICE
+    fi
+else
+    echo "ℹ️ Open WebUI network mode pre-selected via CLI flag: NET_CHOICE=${NET_CHOICE}"
+fi
 
 WEBUI_SECRET=$(openssl rand -hex 32)
+VENV_WEBUI_PORT="${WEBUI_PORT:-8080}"
 
 if [ "$NET_CHOICE" == "2" ]; then
     WEBUI_HOST="0.0.0.0"
-    read -rp "Enter allowed subnet (e.g. 192.168.1.0/24): " ALLOWED_SUBNET
-    ufw allow from "${ALLOWED_SUBNET}" to any port 8080
-    ufw enable || true
-    echo "🔒 UFW Firewall configured to allow ${ALLOWED_SUBNET} on port 8080"
+    if [ -z "${ALLOWED_SUBNET:-}" ]; then
+        if [ "${NON_INTERACTIVE}" = true ]; then
+            echo "❌ Error: --webui-lan requires a CIDR subnet in non-interactive mode (e.g. 192.168.1.0/24)." >&2
+            exit 1
+        fi
+        read -rp "Enter allowed subnet (e.g. 192.168.1.0/24): " ALLOWED_SUBNET
+    fi
+    ufw allow from "${ALLOWED_SUBNET}" to any port "${VENV_WEBUI_PORT}"
+    ufw --force enable || true
+    echo "🔒 UFW Firewall configured to allow ${ALLOWED_SUBNET} on port ${VENV_WEBUI_PORT}"
 else
     WEBUI_HOST="127.0.0.1"
 fi
@@ -333,7 +400,7 @@ if /home/appmanager/openwebui-venv/bin/pip install open-webui; then
     cat <<EOF > /home/appmanager/.local/bin/start-open-webui.sh
 #!/usr/bin/env bash
 export WEBUI_HOST="${WEBUI_HOST}"
-export WEBUI_PORT="8080"
+export WEBUI_PORT="${VENV_WEBUI_PORT}"
 export WEBUI_SECRET_KEY="${WEBUI_SECRET}"
 export OPENAI_API_BASE_URL="${OPENWEBUI_OPENAI_URL}"
 export CORS_ALLOW_ORIGIN="*"
@@ -353,7 +420,11 @@ else
     rm -f /etc/systemd/system/open-webui.service
     systemctl daemon-reload
     
-    BIND_PORT="${WEBUI_HOST}:${WEBUI_PORT:-8082}:8080"
+    DOCKER_WEBUI_PORT="${WEBUI_PORT:-8082}"
+    if [ "$NET_CHOICE" == "2" ] && [ "${DOCKER_WEBUI_PORT}" != "${VENV_WEBUI_PORT}" ]; then
+        ufw allow from "${ALLOWED_SUBNET}" to any port "${DOCKER_WEBUI_PORT}" || true
+    fi
+    BIND_PORT="${WEBUI_HOST}:${DOCKER_WEBUI_PORT}:8080"
     docker rm -f open-webui 2>/dev/null || true
     docker run -d \
       --name open-webui \
@@ -372,8 +443,12 @@ fi
 echo "======================================================================"
 echo "📥 [Step 7/8] Triggering LLM Model Downloads"
 echo "======================================================================"
-if [ -f "${SETUP_DIR}/download-models.sh" ]; then
-    ENGINE="${ENGINE}" bash "${SETUP_DIR}/download-models.sh" "--${ENGINE}"
+if [ "${SKIP_MODELS}" = true ]; then
+    echo "ℹ️ Skipping model download in setup.sh (--skip-models; delegated to orchestrator)."
+elif [ -f "${SETUP_DIR}/download-models.sh" ]; then
+    DOWNLOAD_ENGINE_ARG="--${ENGINE}"
+    [ "${ENGINE}" = "both" ] && DOWNLOAD_ENGINE_ARG="--both-engines"
+    ENGINE="${ENGINE}" bash "${SETUP_DIR}/download-models.sh" "${DOWNLOAD_ENGINE_ARG}"
 fi
 
 echo "======================================================================"

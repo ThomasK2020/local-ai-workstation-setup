@@ -3,11 +3,12 @@ import http.server
 import socketserver
 import urllib.request
 import json
+import os
 import sys
 import uuid
 
-TARGET_HOST = "http://127.0.0.1:13305"
-LISTEN_PORT = 13306
+TARGET_HOST = os.environ.get("LEMONADE_TARGET_HOST", "http://127.0.0.1:13305")
+LISTEN_PORT = int(os.environ.get("OPENCODE_PROXY_PORT", "13306"))
 
 def flatten_messages(messages):
     cleaned = []
@@ -23,10 +24,17 @@ def flatten_messages(messages):
                 elif isinstance(part, str):
                     text_parts.append(part)
             c = "\n".join(text_parts)
-        cleaned.append({
+        item = {
             "role": msg.get("role", "user"),
             "content": c if c is not None else ""
-        })
+        }
+        if "tool_calls" in msg:
+            item["tool_calls"] = msg["tool_calls"]
+        if "tool_call_id" in msg:
+            item["tool_call_id"] = msg["tool_call_id"]
+        if "name" in msg:
+            item["name"] = msg["name"]
+        cleaned.append(item)
     return cleaned
 
 class ProxyHandler(http.server.BaseHTTPRequestHandler):
@@ -119,13 +127,14 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
             pass
 
         target_url = TARGET_HOST + self.path
-        req = urllib.request.Request(target_url, data=body_bytes, headers={"Content-Type": "application/json", "Authorization": "Bearer lemonade"})
+        req = urllib.request.Request(target_url, data=body_bytes, headers={"Content-Type": "application/json", "Authorization": "Bearer lemonade", "Connection": "close"})
         try:
             with urllib.request.urlopen(req) as resp:
                 self.send_response(resp.status)
                 for k, v in resp.getheaders():
-                    if k.lower() not in ("transfer-encoding", "content-length"):
+                    if k.lower() not in ("transfer-encoding", "content-length", "connection", "keep-alive"):
                         self.send_header(k, v)
+                self.send_header("Connection", "close")
                 self.end_headers()
                 while True:
                     line = resp.readline()
@@ -133,6 +142,8 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
                         break
                     self.wfile.write(line)
                     self.wfile.flush()
+                    if line.strip() == b"data: [DONE]":
+                        break
         except Exception as e:
             try:
                 self.send_error(500, str(e))

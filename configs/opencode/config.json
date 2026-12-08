@@ -2,17 +2,62 @@
   "$schema": "https://opencode.ai/config.json",
   "provider": {
     "lemonade": {
-      "npm": "@ai-sdk/openai",
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Lemonade Local",
       "options": {
-        "baseURL": "http://127.0.0.1:13305/v1",
+        "baseURL": "http://127.0.0.1:13306/v1",
         "apiKey": "lemonade"
       },
       "models": {
         "Qwen3-Coder-30B-A3B-Instruct-GGUF": {
-          "name": "Qwen3-Coder-30B-A3B-Instruct-GGUF"
+          "name": "Qwen3-Coder-30B-A3B-Instruct-GGUF",
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          },
+          "options": {
+            "temperature": 0.15
+          }
+        },
+        "Gemma-4-12B-it-GGUF": {
+          "name": "Gemma-4-12B-it-GGUF",
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
+        },
+        "Gemma-4-31B-it-GGUF": {
+          "name": "Gemma-4-31B-it-GGUF",
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 262144,
+            "output": 8192
+          }
+        },
+        "Qwen3.6-27B-GGUF": {
+          "name": "Qwen3.6-27B-GGUF",
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
+        },
+        "DeepSeek-Qwen3-8B-GGUF": {
+          "name": "DeepSeek-Qwen3-8B-GGUF",
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
         }
-      },
-      "name": "Lemonade Local"
+      }
     }
   },
   "model": "lemonade/Qwen3-Coder-30B-A3B-Instruct-GGUF"

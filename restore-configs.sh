@@ -47,6 +47,8 @@ if [ -f "$CONFIGS_DIR/opencode/lemonade-opencode-proxy.py" ]; then
 fi
 if [ -f "$CONFIGS_DIR/opencode/lemonade-opencode-proxy.service" ]; then
     cp "$CONFIGS_DIR/opencode/lemonade-opencode-proxy.service" "$HOME/.config/systemd/user/"
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user enable --now lemonade-opencode-proxy.service 2>/dev/null || true
 fi
 
 echo "==> Restauration terminée avec succès !"

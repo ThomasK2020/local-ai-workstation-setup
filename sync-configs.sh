@@ -25,8 +25,8 @@ mkdir -p "$CONFIGS_DIR/lemonade"
 if [ -f "$HOME/.config/lemonade/config.json" ]; then
     cp "$HOME/.config/lemonade/config.json" "$CONFIGS_DIR/lemonade/user-config.json"
 fi
-if [ -f "/home/thomas/configure_lemonade_sampling.sh" ]; then
-    cp "/home/thomas/configure_lemonade_sampling.sh" "$CONFIGS_DIR/lemonade/"
+if [ -f "$HOME/configure_lemonade_sampling.sh" ]; then
+    cp "$HOME/configure_lemonade_sampling.sh" "$CONFIGS_DIR/lemonade/"
 fi
 if [ -f "/usr/lib/systemd/system/lemond.service" ]; then
     cp "/usr/lib/systemd/system/lemond.service" "$CONFIGS_DIR/lemonade/"

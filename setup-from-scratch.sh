@@ -4,8 +4,17 @@
 # ==============================================================================
 set -euo pipefail
 
+# Allow --help without root privileges
+for _arg in "$@"; do
+    case "$_arg" in
+        -h|--help)
+            SKIP_ROOT_CHECK=true
+            ;;
+    esac
+done
+
 # Ensure script is executed as root/sudo
-if [ "$EUID" -ne 0 ]; then
+if [ "${SKIP_ROOT_CHECK:-false}" != true ] && [ "$EUID" -ne 0 ]; then
     echo "❌ Error: setup-from-scratch.sh requires root privileges."
     echo "👉 Please re-run with sudo: sudo ./setup-from-scratch.sh $@"
     exit 1
@@ -24,6 +33,10 @@ CUSTOM_MODEL=""
 ENGINE_FLAG="--lemonade"
 DOCKER_SUBNET="172.28.0.0/16"
 USB_PATH=""
+WEBUI_MODE_FLAG="--webui-local"
+WEBUI_SUBNET=""
+WEBUI_PORT=""
+PROXY_PORT="13306"
 
 show_help() {
     echo "======================================================================"
@@ -38,7 +51,11 @@ show_help() {
     echo "  --lemonade, --engine-lemonade       Use Lemonade Server Engine (Port 13305 / 8001 / 8002)"
     echo "  --vllm, --engine-vllm               Use vLLM Server Engine (Port 8000)"
     echo "  --both-engines, --dual-engine       Install BOTH Lemonade (13305) AND vLLM (8000) engines"
-    echo "  --setup-opencode, --with-opencode   [Opt-in] Install and configure OpenCode CLI"
+    echo "  --webui-local                       Bind Open WebUI to 127.0.0.1 (default, non-interactive)"
+    echo "  --webui-lan <CIDR>                  Expose Open WebUI on 0.0.0.0 and allow CIDR via UFW"
+    echo "  --webui-port <port>                 Custom Open WebUI host port (default: 8080 venv / 8082 Docker)"
+    echo "  --setup-opencode, --with-opencode   [Opt-in] Install and configure OpenCode CLI + Proxy"
+    echo "  --proxy-port <port>                 Custom OpenCode compatibility proxy port (default: 13306)"
     echo "  --setup-projects, --with-projects   [Opt-in] Clone ALL application repositories & launch Docker"
     echo "  --module <name>                     [Opt-in] Install module(s) (repeatable/comma-separated: tokenwatcher-topbar, tokenwatcher-widget, flatfox, pirates-bay, dj-mix)"
     echo "  --model <id_or_url>                 Download custom Hugging Face model ID or direct URL"
@@ -92,11 +109,43 @@ while [[ $# -gt 0 ]]; do
             ENGINE_FLAG="--both-engines"
             shift
             ;;
+        --webui-local)
+            WEBUI_MODE_FLAG="--webui-local"
+            WEBUI_SUBNET=""
+            shift
+            ;;
+        --webui-lan|--webui-subnet)
+            if [ $# -lt 2 ] || [[ "$2" =~ ^- ]]; then
+                echo "❌ Error: $1 requires a CIDR subnet (e.g. 192.168.1.0/24)" >&2
+                exit 1
+            fi
+            WEBUI_MODE_FLAG="--webui-lan"
+            WEBUI_SUBNET="$2"
+            shift 2
+            ;;
+        --webui-port)
+            if [ $# -lt 2 ] || [[ "$2" =~ ^- ]]; then
+                echo "❌ Error: $1 requires a port number (e.g. 8080 or 8082)" >&2
+                exit 1
+            fi
+            WEBUI_PORT="$2"
+            shift 2
+            ;;
+        --proxy-port)
+            if [ $# -lt 2 ] || [[ "$2" =~ ^- ]]; then
+                echo "❌ Error: $1 requires a port number (e.g. 13306)" >&2
+                exit 1
+            fi
+            PROXY_PORT="$2"
+            shift 2
+            ;;
         --docker-subnet)
+            [ $# -lt 2 ] && { echo "❌ Error: Missing CIDR value for $1" >&2; exit 1; }
             DOCKER_SUBNET="$2"
             shift 2
             ;;
         --usb-import)
+            [ $# -lt 2 ] && { echo "❌ Error: Missing path for $1" >&2; exit 1; }
             USB_PATH="$2"
             shift 2
             ;;
@@ -124,7 +173,15 @@ fi
 echo "======================================================================"
 echo "🚀 [Step 1/6] Installing Root Infrastructure & Engines"
 echo "======================================================================"
-SETUP_ARGS=("${ENGINE_FLAG}" "--docker-subnet" "${DOCKER_SUBNET}")
+SETUP_ARGS=("${ENGINE_FLAG}" "--docker-subnet" "${DOCKER_SUBNET}" "--skip-models" "--non-interactive")
+if [ "${WEBUI_MODE_FLAG}" = "--webui-lan" ]; then
+    SETUP_ARGS+=("--webui-lan" "${WEBUI_SUBNET}")
+else
+    SETUP_ARGS+=("--webui-local")
+fi
+if [ -n "${WEBUI_PORT}" ]; then
+    SETUP_ARGS+=("--webui-port" "${WEBUI_PORT}")
+fi
 if [ "$WITH_HERMES" = true ]; then
     SETUP_ARGS+=("--with-hermes")
 fi
@@ -135,7 +192,11 @@ bash "${SETUP_DIR}/setup.sh" "${SETUP_ARGS[@]}"
 echo "======================================================================"
 echo "📥 [Step 2/6] LLM Model Download & Pre-Loading"
 echo "======================================================================"
-if [ -n "${USB_PATH}" ] && [ -d "${USB_PATH}" ]; then
+if [ -n "${USB_PATH}" ]; then
+    if [ ! -d "${USB_PATH}" ]; then
+        echo "❌ Error: USB import directory '${USB_PATH}' does not exist!" >&2
+        exit 1
+    fi
     echo "💾 Importing models offline from USB (${USB_PATH})..."
     bash "${SETUP_DIR}/backup-models.sh" import "${USB_PATH}"
 else
@@ -151,9 +212,11 @@ if [ "$SETUP_OPENCODE" = true ]; then
     echo "======================================================================"
     echo "⚙️ [Step 3/6] Configuring OpenCode CLI & Proxy for User '${REAL_USER}'"
     echo "======================================================================"
-    USER_ARGS=("--profile" "${PROFILE_NAME}" "--setup-opencode")
+    USER_ARGS=("--profile" "${PROFILE_NAME}" "--setup-opencode" "--proxy-port" "${PROXY_PORT}")
     if [ "$WITH_HERMES" = true ]; then
         USER_ARGS+=("--hermes")
+    else
+        USER_ARGS+=("--without-hermes")
     fi
     sudo -u "${REAL_USER}" bash "${SETUP_DIR}/setup-user.sh" "${USER_ARGS[@]}"
 else

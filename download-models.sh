@@ -37,7 +37,7 @@ while [[ $# -gt 0 ]]; do
             ENGINE="lemonade"
             shift
             ;;
-        --both-engines|--dual-engine|both)
+        --both-engines|--dual-engine|--both|both)
             ENGINE="both"
             shift
             ;;

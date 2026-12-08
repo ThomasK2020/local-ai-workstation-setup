@@ -4,7 +4,8 @@ After=network.target lemond.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /home/thomas/.local/bin/lemonade-opencode-proxy.py
+Environment=OPENCODE_PROXY_PORT=13306
+ExecStart=/usr/bin/python3 %h/.local/bin/lemonade-opencode-proxy.py
 Restart=always
 RestartSec=3
 
