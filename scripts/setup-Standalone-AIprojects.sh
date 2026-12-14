@@ -40,7 +40,7 @@ SELECTED_MODULES=()
 list_registered_modules() {
     cat <<'EOF'
 Available modules:
-  widget               TokenWatcher Cockpit V4.3.0 MULTI-ENGINE (GTK4/WebKitGTK 6.0 + telemetry daemon)
+  widget               TokenWatcher Cockpit V5.0.1 MULTI-ENGINE (GTK4/WebKitGTK 6.0 + telemetry daemon)
                        Aliases: tokenwatcher-widget, cockpit
                        Repo:    https://github.com/ThomasK2020/TokenWatcherWidget.git
 EOF
@@ -415,8 +415,10 @@ audit_existing_ai_environment() {
     local services=(
         "Lemonade Admin API|127.0.0.1|13305"
         "Vulkan llama-server|127.0.0.1|8001"
+        "Vulkan llama-server (2)|127.0.0.1|8002"
         "OpenCode Proxy|127.0.0.1|13306"
         "vLLM ROCm Engine|127.0.0.1|8000"
+        "ComfyUI ROCm Engine|127.0.0.1|8188"
         "Open WebUI (venv)|127.0.0.1|8080"
         "Open WebUI (Docker)|127.0.0.1|8082"
         "Ollama Engine|127.0.0.1|11434"
@@ -443,6 +445,14 @@ audit_existing_ai_environment() {
     if [ -f "${HOME}/.local/share/opencode/opencode.db" ]; then
         printf "  [DETECTED] %-22s (%s)\n" "OpenCode SQLite DB" "${HOME}/.local/share/opencode/opencode.db"
     fi
+    for gtt_file in /sys/class/drm/card*/device/mem_info_gtt_total; do
+        if [ -f "${gtt_file}" ]; then
+            local gtt_gib
+            gtt_gib="$(awk '{ printf "%.2f", $1 / 1073741824 }' "${gtt_file}")"
+            printf "  [AMDGPU]   %-22s (%s GiB)\n" "ROCm KFD/GTT Ceiling" "${gtt_gib}"
+            break
+        fi
+    done
 
     if [ "${openwebui_8080}" = false ] && [ "${openwebui_8082}" = true ]; then
         log_info "Note: Open WebUI is active on Docker port 8082 (default in config/tokenwatcher.yaml is 8080)."
@@ -454,14 +464,14 @@ audit_existing_ai_environment() {
 }
 
 # ==============================================================================
-# MODULE IMPLEMENTATION: widget (TokenWatcher Cockpit V4.3.0 MULTI-ENGINE)
+# MODULE IMPLEMENTATION: widget (TokenWatcher Cockpit V5.0.1 MULTI-ENGINE)
 # ==============================================================================
 install_module_widget() {
     local repo_url="https://github.com/ThomasK2020/TokenWatcherWidget.git"
     local target_dir="${CUSTOM_TARGET_DIR:-${PROJECTS_DIR}/TokenWatcherWidget}"
 
     echo "======================================================================"
-    log_info "Module: widget — TokenWatcher Cockpit V4.3.0 MULTI-ENGINE"
+    log_info "Module: widget — TokenWatcher Cockpit V5.0.1 MULTI-ENGINE"
     log_info "Target directory: ${target_dir}"
     echo "======================================================================"
 
@@ -546,6 +556,23 @@ install_module_widget() {
             rm -rf "${tmp_bin}"
         )
     fi
+
+    # Normalize generated systemd --user unit paths to use %h instead of hardcoded ${HOME}
+    # (guarantees portability across workstations / accounts even on older widget revisions)
+    /usr/bin/python3 - "${HOME}" <<'PY'
+import sys
+from pathlib import Path
+
+home = sys.argv[1].rstrip("/")
+unit_dir = Path(home) / ".config" / "systemd" / "user"
+for unit_name in ("tokenwatcher-daemon.service", "tokenwatcher-widget.service"):
+    unit_file = unit_dir / unit_name
+    if unit_file.is_file():
+        raw = unit_file.read_text(encoding="utf-8")
+        normalized = raw.replace(f"={home}/", "=%h/")
+        if normalized != raw:
+            unit_file.write_text(normalized, encoding="utf-8")
+PY
 
     # 4. Headless Python & GI runtime smoke-test (verifies .venv, yaml, Gtk 4.0, WebKit 6.0 & C shared libs)
     local venv_py="${widget_root}/.venv/bin/python3"
@@ -634,7 +661,7 @@ PY
     # 7. Passive scan of already-running AI services on this workstation
     audit_existing_ai_environment "${config_file}"
 
-    log_ok "TokenWatcher Cockpit V4.3.0 installed in ${widget_root}"
+    log_ok "TokenWatcher Cockpit V5.0.1 installed in ${widget_root}"
     log_info "Launch GUI (production):    ${widget_root}/scripts/start_widget.sh"
     log_info "Launch GUI (preproduction): ${widget_root}/scripts/start_widget.sh --preprod"
 
