@@ -170,7 +170,7 @@ show_status() {
     echo ""
     echo "=== DEMO DIRECTORIES ==="
     echo "  1. Enterprise & Hybrid Demos : ${DEMO_PAYLOADS_DIR} (python3 run_demo.py --case 1|2|3 [--hybrid])"
-    echo "  2. OpenCode Snow Radar v2    : ${DEMO_SNOW_DIR}/zurich-snow-watch-v2"
+    echo "  2. OpenCode Snow Radar v2    : ${DEMO_SNOW_DIR}/SkiResort-snow-watch-v2"
     echo "  3. ComfyUI ROCm Engine       : ${COMFY_DIR}"
     echo "  4. TokenWatcher Cockpit      : ${WIDGET_DIR}"
 }
@@ -186,7 +186,7 @@ switch_vulkan() {
     print_memory_summary
     echo ""
     echo "[OK] Vulkan UMA pool (16 GiB VRAM + GTT) is clean and ready."
-    echo "  -> Snow Agent live coding : cd \"${DEMO_SNOW_DIR}/zurich-snow-watch-v2\" && opencode"
+    echo "  -> Snow Agent live coding : cd \"${DEMO_SNOW_DIR}/SkiResort-snow-watch-v2\" && opencode"
     echo "  -> Enterprise demos       : cd \"${DEMO_PAYLOADS_DIR}\" && python3 run_demo.py --case 3 --hybrid"
 }
 
